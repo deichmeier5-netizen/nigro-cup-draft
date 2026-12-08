@@ -88,7 +88,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .col.act{box-shadow:0 0 0 2px var(--gold) inset}
 .col h3{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .col.a h3{color:var(--a)}.col.b h3{color:var(--b)}
-.slot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 12px;margin-top:6px;border:1px solid rgba(200,170,110,.25);background:rgba(1,10,19,.6);width:100%;text-align:left}
+.slot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:0 12px;margin-top:6px;border:1px solid rgba(200,170,110,.25);background:rgba(1,10,19,.6);width:100%;text-align:left}
 .slot.f{border-color:var(--gold)}
 .slot .x{color:var(--mute);font-size:13px}
 .slot .nm{font-weight:600}
@@ -123,8 +123,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .leg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-bottom:10px}
 .leg span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
 .leg .l1::before{background:var(--panel)}.leg .l2::before{background:#2a2a2a}.leg .l3::before{background:var(--a)}.leg .l4::before{background:var(--b)}.leg .l5::before{background:#2b0a10;border-color:#a33}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .ch{min-height:44px;padding:4px 8px;background:var(--panel);border:1px solid var(--line);font-size:14px;font-weight:600;text-align:left;line-height:1.15}
+.ch{display:flex;align-items:center;gap:8px}
+.ch .ic{width:36px;height:36px;flex:none;border:1px solid var(--line)}
+.ch.lk .ic{filter:grayscale(1);opacity:.45}.ch.bn .ic{filter:grayscale(.7) brightness(.6)}
+.ch .cn{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.isl{width:32px;height:32px;vertical-align:middle;margin-right:10px;border:1px solid var(--gold)}
+.bs.f{flex-direction:column;gap:2px;padding:4px 2px}
+.ibs{width:30px;height:30px;filter:grayscale(.6) brightness(.75);border:1px solid #a33}
+.bs span{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ch:hover:not(:disabled){border-color:var(--gold)}
 .ch small{display:block;font-size:11px;font-weight:500;color:var(--mute)}
 .ch.lk{background:#1c1c1c;color:#777;text-decoration:line-through;cursor:not-allowed}
@@ -148,7 +156,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 
 <script>
 {
-const CH=["Aatrox","Ahri","Akali","Akshan","Alistar","Ambessa","Amumu","Anivia","Annie","Aphelios","Ashe","Aurelion Sol","Aurora","Azir","Bard","Bel'Veth","Blitzcrank","Brand","Braum","Briar","Caitlyn","Camille","Cassiopeia","Cho'Gath","Corki","Darius","Diana","Dr. Mundo","Draven","Ekko","Elise","Evelynn","Ezreal","Fiddlesticks","Fiora","Fizz","Galio","Gangplank","Garen","Gnar","Gragas","Graves","Gwen","Hecarim","Heimerdinger","Hwei","Illaoi","Irelia","Ivern","Janna","Jarvan IV","Jax","Jayce","Jhin","Jinx","K'Sante","Kai'Sa","Kalista","Karma","Karthus","Kassadin","Katarina","Kayle","Kayn","Kennen","Kha'Zix","Kindred","Kled","Kog'Maw","LeBlanc","Lee Sin","Leona","Lillia","Lissandra","Locke","Lucian","Lulu","Lux","Malphite","Malzahar","Maokai","Master Yi","Mel","Milio","Miss Fortune","Mordekaiser","Morgana","Naafiri","Nami","Nasus","Nautilus","Neeko","Nidalee","Nilah","Nocturne","Nunu & Willump","Olaf","Orianna","Ornn","Pantheon","Poppy","Pyke","Qiyana","Quinn","Rakan","Rammus","Rek'Sai","Rell","Renata Glasc","Renekton","Rengar","Riven","Rumble","Ryze","Samira","Sejuani","Senna","Seraphine","Sett","Shaco","Shen","Shyvana","Singed","Sion","Sivir","Skarner","Smolder","Sona","Soraka","Swain","Sylas","Syndra","Tahm Kench","Taliyah","Talon","Taric","Teemo","Thresh","Tristana","Trundle","Tryndamere","Twisted Fate","Twitch","Udyr","Urgot","Varus","Vayne","Veigar","Vel'Koz","Vex","Vi","Viego","Viktor","Vladimir","Volibear","Warwick","Wukong","Xayah","Xerath","Xin Zhao","Yasuo","Yone","Yorick","Yunara","Yuumi","Zaahen","Zac","Zed","Zeri","Ziggs","Zilean","Zoe","Zyra"];
+let CH=["Aatrox","Ahri","Akali","Akshan","Alistar","Ambessa","Amumu","Anivia","Annie","Aphelios","Ashe","Aurelion Sol","Aurora","Azir","Bard","Bel'Veth","Blitzcrank","Brand","Braum","Briar","Caitlyn","Camille","Cassiopeia","Cho'Gath","Corki","Darius","Diana","Dr. Mundo","Draven","Ekko","Elise","Evelynn","Ezreal","Fiddlesticks","Fiora","Fizz","Galio","Gangplank","Garen","Gnar","Gragas","Graves","Gwen","Hecarim","Heimerdinger","Hwei","Illaoi","Irelia","Ivern","Janna","Jarvan IV","Jax","Jayce","Jhin","Jinx","K'Sante","Kai'Sa","Kalista","Karma","Karthus","Kassadin","Katarina","Kayle","Kayn","Kennen","Kha'Zix","Kindred","Kled","Kog'Maw","LeBlanc","Lee Sin","Leona","Lillia","Lissandra","Locke","Lucian","Lulu","Lux","Malphite","Malzahar","Maokai","Master Yi","Mel","Milio","Miss Fortune","Mordekaiser","Morgana","Naafiri","Nami","Nasus","Nautilus","Neeko","Nidalee","Nilah","Nocturne","Nunu & Willump","Olaf","Orianna","Ornn","Pantheon","Poppy","Pyke","Qiyana","Quinn","Rakan","Rammus","Rek'Sai","Rell","Renata Glasc","Renekton","Rengar","Riven","Rumble","Ryze","Samira","Sejuani","Senna","Seraphine","Sett","Shaco","Shen","Shyvana","Singed","Sion","Sivir","Skarner","Smolder","Sona","Soraka","Swain","Sylas","Syndra","Tahm Kench","Taliyah","Talon","Taric","Teemo","Thresh","Tristana","Trundle","Tryndamere","Twisted Fate","Twitch","Udyr","Urgot","Varus","Vayne","Veigar","Vel'Koz","Vex","Vi","Viego","Viktor","Vladimir","Volibear","Warwick","Wukong","Xayah","Xerath","Xin Zhao","Yasuo","Yone","Yorick","Yunara","Yuumi","Zaahen","Zac","Zed","Zeri","Ziggs","Zilean","Zoe","Zyra"];
+
+// ---- ikonky championů z oficiálního Riot Data Dragon ----
+let DDV=null;const DDID={};
+const SPECIAL={"Wukong":"MonkeyKing","Nunu & Willump":"Nunu","Renata Glasc":"Renata","LeBlanc":"Leblanc","Kai'Sa":"Kaisa","Kha'Zix":"Khazix","Cho'Gath":"Chogath","Vel'Koz":"Velkoz","Bel'Veth":"Belveth","K'Sante":"KSante","Dr. Mundo":"DrMundo"};
+function ddId(n){return DDID[n]||SPECIAL[n]||n.replace(/[^A-Za-z0-9]/g,"")}
+function icon(n,cls){if(!DDV||!n)return"";return `<img class="${cls||"ic"}" src="https://ddragon.leagueoflegends.com/cdn/${encodeURIComponent(DDV)}/img/champion/${encodeURIComponent(ddId(n))}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`}
+(async()=>{try{
+  const v=await fetch("https://ddragon.leagueoflegends.com/api/versions.json").then(r=>r.json());DDV=String(v[0]);
+  try{const d=await fetch(`https://ddragon.leagueoflegends.com/cdn/${encodeURIComponent(DDV)}/data/en_US/champion.json`).then(r=>r.json());
+    const names=[];Object.values(d.data||{}).forEach(c=>{if(c&&c.name&&c.id){DDID[c.name]=c.id;names.push(c.name)}});
+    if(names.length>100)CH=[...new Set([...CH,...names])];}catch(e){}
+  render();}catch(e){}})();
 const DEF={t1:"MEOW (Myšky)",t2:"Tým 2 (Errol)",t3:"Tým 3 (Tupis)",t4:"Tým 4 (Tess)"};
 const TIDS=["t1","t2","t3","t4"];
 const ORDER=[["ban","F"],["ban","S"],["ban","F"],["ban","S"],["ban","F"],["ban","S"],["pick","F"],["pick","S"],["pick","S"],["pick","F"],["pick","F"],["pick","S"],["ban","S"],["ban","F"],["ban","S"],["ban","F"],["pick","S"],["pick","F"],["pick","F"],["pick","S"]];
@@ -191,8 +211,8 @@ function render(){
   const g=s.games[gi];const[wa,wb]=wins(s);const need=Math.ceil(s.bo/2);const done=wa>=need||wb>=need;
   const T=turn(g);const nLocked=Object.keys(locked(s,gi)).length;
   const badge=t=>{const sd=sideOf(g,t);return `${g.fp===t?'<span class="bd fp">1st pick</span>':''}${sd?`<span class="bd ${sd}">${sd==="blue"?"Blue side":"Red side"}</span>`:''}`};
-  const bans=t=>{const arr=g["b"+t];let h='<div class="bans">';for(let i=0;i<5;i++){const c=arr[i];h+=c?`<div class="bs f">${esc(c)}</div>`:`<div class="bs">Ban ${i+1}</div>`}return h+'</div>'};
-  const slots=t=>{let h="";for(let i=0;i<5;i++){const c=g[t][i];h+=c?`<div class="slot f"><span class="nm">${esc(c)}</span><i>Pick ${i+1}</i></div>`:`<div class="slot"><i>Pick ${i+1}</i></div>`}return h};
+  const bans=t=>{const arr=g["b"+t];let h='<div class="bans">';for(let i=0;i<5;i++){const c=arr[i];h+=c?`<div class="bs f">${icon(c,"ibs")}<span>${esc(c)}</span></div>`:`<div class="bs">Ban ${i+1}</div>`}return h+'</div>'};
+  const slots=t=>{let h="";for(let i=0;i<5;i++){const c=g[t][i];h+=c?`<div class="slot f"><span class="nm">${icon(c,"isl")}${esc(c)}</span><i>Pick ${i+1}</i></div>`:`<div class="slot"><i>Pick ${i+1}</i></div>`}return h};
   let setup="";
   const prev=gi>0?s.games[gi-1]:null;
   const coin=g.coin||(prev&&prev.w?oth(prev.w):null);
@@ -239,11 +259,11 @@ function renderGrid(){
   const all=[...new Set([...CH,...extra])].sort((x,y)=>x.localeCompare(y,"en"));
   const ql=q.trim().toLowerCase();
   $("grid").innerHTML=all.filter(c=>!ql||c.toLowerCase().includes(ql)).map(c=>{
-    if(L[c])return `<button class="ch lk" disabled>${esc(c)}<small>hrál v hře ${L[c].g}</small></button>`;
-    if(g.ba.includes(c)||g.bb.includes(c))return `<button class="ch bn" disabled>${esc(c)}<small>ban ${esc(tn(s[g.ba.includes(c)?"a":"b"]).split(" ")[0])}</small></button>`;
-    if(g.a.includes(c))return `<button class="ch pa" disabled>${esc(c)}<small>pick ${esc(tn(s.a).split(" ")[0])}</small></button>`;
-    if(g.b.includes(c))return `<button class="ch pb" disabled>${esc(c)}<small>pick ${esc(tn(s.b).split(" ")[0])}</small></button>`;
-    return `<button class="ch" data-c="${esc(c)}"${can?"":" disabled"}>${esc(c)}</button>`}).join("")||`<div class="status">Nic nenalezeno.</div>`;
+    if(L[c])return `<button class="ch lk" disabled>${icon(c)}<span class="cn">${esc(c)}<small>hrál v hře ${L[c].g}</small></span></button>`;
+    if(g.ba.includes(c)||g.bb.includes(c))return `<button class="ch bn" disabled>${icon(c)}<span class="cn">${esc(c)}<small>ban ${esc(tn(s[g.ba.includes(c)?"a":"b"]).split(" ")[0])}</small></span></button>`;
+    if(g.a.includes(c))return `<button class="ch pa" disabled>${icon(c)}<span class="cn">${esc(c)}<small>pick ${esc(tn(s.a).split(" ")[0])}</small></span></button>`;
+    if(g.b.includes(c))return `<button class="ch pb" disabled>${icon(c)}<span class="cn">${esc(c)}<small>pick ${esc(tn(s.b).split(" ")[0])}</small></span></button>`;
+    return `<button class="ch" data-c="${esc(c)}"${can?"":" disabled"}>${icon(c)}<span class="cn">${esc(c)}</span></button>`}).join("")||`<div class="status">Nic nenalezeno.</div>`;
 }
 function commit(){const s=S();save("series/"+cur,JSON.parse(JSON.stringify(s)));render()}
 function act(c){
