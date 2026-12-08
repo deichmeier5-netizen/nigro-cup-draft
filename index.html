@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nigro Cup – Fearless draft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herní pult pro kapitány, rychlý a čitelný i na mobilu
+   IDEA: draftovací obrazovka z LoL klienta, kde se použití championi v sérii zamykají
+   PICTURE: dva sloupce picků proti sobě a pod nimi mřížka championů se zámky
+   COLOUR and TYPE: noční modrá #010A13, zlato #C8AA6E, tyrkys #0AC8B9 vs. rudá #E84057; Cinzel + Inter
+   LAYOUT: série nahoře, hry jako záložky, picky, mřížka championů */
+:root{color-scheme:dark;--bg:#010A13;--panel:#0A1428;--line:#463714;--gold:#C8AA6E;--gold2:#F0E6D2;--mute:#A09B8C;--a:#0AC8B9;--b:#E84057}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#0f2140,var(--bg));color:var(--gold2);font:16px/1.45 Inter,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+h1,h2,h3,.cin{font-family:Cinzel,serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.btn{min-height:44px;padding:0 14px;background:rgba(1,10,19,.6);color:var(--gold);border:1px solid var(--gold);font-weight:600}
+.btn:hover{background:rgba(200,170,110,.15)}
+.btn:disabled{opacity:.4;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:20px max(3vw,16px) 6px;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.top h1{margin:0;font-size:clamp(28px,4vw,44px);line-height:1.05;color:var(--gold);font-weight:900;letter-spacing:2px}
+.top .k{font-size:13px;letter-spacing:5px;color:var(--a);font-weight:600}
+.top p{margin:4px 0 0;color:var(--mute);font-size:14px;max-width:640px}
+.status{font-size:13px;color:var(--mute)}
+.status b{color:var(--gold2)}
+.err{color:var(--b);font-size:14px;min-height:20px;padding:0 max(3vw,16px)}
+</style>
+<header class="top">
+  <div><div class="k">NIGRO CUP</div><h1>FEARLESS DRAFT</h1>
+  <p>Champion, kterého někdo pickl v jedné hře série, už v dalších hrách té série nesmí hrát nikdo z obou týmů. Bany platí jen pro danou hru. Pořadí banů a picků jde samo podle turnajového draftu. Mincí se hází jen v 1. hře, v dalších volí poražený z předchozí hry.</p></div>
+  <div><div class="status" id="status">Připojuji se k serveru…</div><div id="keyBox" hidden style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><input id="keyIn" type="password" placeholder="Heslo pro úpravy" aria-label="Heslo pro úpravy" style="min-height:44px;background:var(--panel);border:1px solid var(--line);padding:0 10px;font-size:16px"><button class="btn" id="keySave">Odemknout úpravy</button></div></div>
+</header>
+<div class="err" id="err" role="alert"></div>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px max(3vw,16px)}
+.sr{min-height:44px;padding:4px 14px;background:var(--panel);border:1px solid var(--line);text-align:left}
+.sr small{display:block;font-size:11px;color:var(--mute)}
+.sr.on{border-color:var(--gold);background:rgba(200,170,110,.15)}
+.new{display:none;flex-wrap:wrap;gap:8px;align-items:center;padding:10px max(3vw,16px);margin:4px max(3vw,16px);border:1px dashed var(--gold)}
+.new.on{display:flex}
+.new select{min-height:44px;background:var(--panel);border:1px solid var(--line);padding:0 10px;font-size:16px}
+.names{display:none;flex-wrap:wrap;gap:8px;padding:10px max(3vw,16px);margin:4px max(3vw,16px);border:1px dashed var(--line)}
+.names.on{display:flex}
+.names label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:4px}
+.names input{min-height:44px;width:200px;background:var(--panel);border:1px solid var(--line);padding:0 10px;font-size:16px}
+</style>
+<nav class="bar" id="series" aria-label="Série"></nav>
+<div class="bar">
+  <button class="btn" id="newBtn">+ Nová série</button>
+  <button class="btn" id="namesBtn">Názvy týmů</button>
+</div>
+<div class="new" id="newBox">
+  <select id="nA" aria-label="Tým A"></select><span class="cin" style="color:var(--mute)">vs</span><select id="nB" aria-label="Tým B"></select>
+  <select id="nBo" aria-label="Formát"><option value="3">Bo3 – skupina</option><option value="5">Bo5 – playoff</option></select>
+  <button class="btn" id="mkBtn" style="background:var(--gold);color:var(--bg)">Vytvořit</button>
+  <button class="btn" id="mkCancel">Zrušit</button>
+</div>
+<div class="names" id="namesBox"></div>
+
+<style>
+.empty{margin:30px max(3vw,16px);padding:30px;border:1px dashed var(--line);text-align:center;color:var(--mute)}
+.board{padding:6px max(3vw,16px)}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center;margin:8px 0 12px}
+.tm{font-family:Cinzel,serif;font-weight:900;font-size:clamp(20px,2.6vw,32px);line-height:1.1}
+.tm.a{color:var(--a)}.tm.b{color:var(--b);text-align:right}
+.score{font-family:Cinzel,serif;font-size:clamp(30px,4vw,48px);color:var(--gold);font-weight:900;text-align:center;white-space:nowrap}
+.score small{display:block;font-family:Inter,sans-serif;font-size:12px;color:var(--mute);font-weight:500}
+.games{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.gt{min-height:44px;padding:0 16px;background:var(--panel);border:1px solid var(--line);font-weight:600}
+.gt.on{border-color:var(--gold);color:var(--gold);background:rgba(200,170,110,.15)}
+.gt .w{font-size:11px;margin-left:6px}
+.picks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:640px){.picks{grid-template-columns:minmax(0,1fr)}}
+.col{border:1px solid var(--line);background:rgba(10,20,40,.7);padding:12px}
+.col.act{box-shadow:0 0 0 2px var(--gold) inset}
+.col h3{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.col.a h3{color:var(--a)}.col.b h3{color:var(--b)}
+.slot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 12px;margin-top:6px;border:1px solid rgba(200,170,110,.25);background:rgba(1,10,19,.6);width:100%;text-align:left}
+.slot.f{border-color:var(--gold)}
+.slot .x{color:var(--mute);font-size:13px}
+.slot .nm{font-weight:600}
+.slot i{font-style:normal;color:var(--mute);font-size:13px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.coin{border:1px solid var(--gold);background:rgba(200,170,110,.08);padding:14px;margin-bottom:12px}
+.coin h3{margin:0 0 4px;color:var(--gold);font-size:20px}
+.coin p{margin:0;color:var(--mute)}
+.btn.go{background:var(--gold);color:var(--bg)}
+.btn.blue{color:#4aa3ff;border-color:#4aa3ff}.btn.red{color:var(--b);border-color:var(--b)}
+.bd{display:inline-block;font-family:Inter,sans-serif;font-size:11px;font-weight:700;padding:2px 6px;margin-left:6px;vertical-align:middle;letter-spacing:.5px}
+.bd.fp{background:var(--gold);color:var(--bg)}.bd.blue{background:#1e5bb8;color:#fff}.bd.red{background:#a3202f;color:#fff}
+.cnt{font-family:Inter,sans-serif;font-size:13px;color:var(--mute)}
+.now{font-size:18px;padding:10px 14px;margin-bottom:8px;border-left:4px solid var(--gold);background:rgba(10,20,40,.8)}
+.now.a{border-color:var(--a)}.now.b{border-color:var(--b)}.now span{color:var(--mute);font-size:14px}.now.dn{border-color:var(--gold);color:var(--gold)}
+.strip{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px;margin-bottom:10px}
+@media(max-width:900px){.strip{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.st{min-height:40px;padding:2px 3px;border:1px solid var(--line);background:rgba(1,10,19,.6);font-size:10px;line-height:1.1;overflow:hidden;color:var(--mute)}
+.st b{display:block;font-size:11px}.st.a b{color:var(--a)}.st.b b{color:var(--b)}
+.st.ban{background:rgba(43,10,16,.5)}.st.dn{color:var(--gold2)}.st.now{outline:2px solid var(--gold);outline-offset:-2px}
+.ctl .btn.a.on{background:var(--a);color:var(--bg);border-color:var(--a)}
+.ctl .btn.b.on{background:var(--b);color:var(--bg);border-color:var(--b)}
+.ctl .btn.a{color:var(--a);border-color:var(--a)}.ctl .btn.b{color:var(--b);border-color:var(--b)}
+</style>
+<main id="main"><div class="empty">Zatím tu není žádná série. Vytvoř první tlačítkem „+ Nová série“.</div></main>
+
+<style>
+.pool{padding:6px max(3vw,16px) 40px}
+.ph{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:8px 0}
+.ph h2{margin:0;font-size:22px;color:var(--gold)}
+.ph input{min-height:44px;width:min(320px,100%);background:var(--panel);border:1px solid var(--line);padding:0 12px;font-size:16px}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-bottom:10px}
+.leg span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
+.leg .l1::before{background:var(--panel)}.leg .l2::before{background:#2a2a2a}.leg .l3::before{background:var(--a)}.leg .l4::before{background:var(--b)}.leg .l5::before{background:#2b0a10;border-color:#a33}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}
+.ch{min-height:44px;padding:4px 8px;background:var(--panel);border:1px solid var(--line);font-size:14px;font-weight:600;text-align:left;line-height:1.15}
+.ch:hover:not(:disabled){border-color:var(--gold)}
+.ch small{display:block;font-size:11px;font-weight:500;color:var(--mute)}
+.ch.lk{background:#1c1c1c;color:#777;text-decoration:line-through;cursor:not-allowed}
+.ch.lk small{text-decoration:none;color:#999}
+.ch.pa{background:rgba(10,200,185,.25);border-color:var(--a)}
+.ch.pb{background:rgba(232,64,87,.25);border-color:var(--b)}
+.ch.bn{background:#2b0a10;border-color:#7a1b2a;color:#d88}
+.bans{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.bs{min-height:36px;padding:2px 4px;font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center;border:1px dashed #5a2a33;background:rgba(43,10,16,.5);color:#a77;line-height:1.1}
+.bs.f{border-style:solid;border-color:#a33;color:#f0c0c0;background:#2b0a10}
+.ctl .btn.md.on{background:var(--gold);color:var(--bg)}
+.add{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.add input{min-height:44px;width:220px;background:var(--panel);border:1px solid var(--line);padding:0 12px;font-size:16px}
+</style>
+<section class="pool" id="pool" hidden>
+  <div class="ph"><h2>Championi</h2><input id="q" type="search" placeholder="Hledat championa…" aria-label="Hledat championa"></div>
+  <div class="leg"><span class="l1">volný</span><span class="l2">zamčený (už hrál v sérii)</span><span class="l3">pick týmu A v této hře</span><span class="l4">pick týmu B v této hře</span><span class="l5">ban v této hře</span></div>
+  <div class="grid" id="grid"></div>
+  <div class="add"><input id="custom" placeholder="Champion chybí? Napiš ho" aria-label="Vlastní champion"><button class="btn" id="addBtn">Přidat do aktuálního týmu</button></div>
+</section>
+
+<script>
+{
+const CH=["Aatrox","Ahri","Akali","Akshan","Alistar","Ambessa","Amumu","Anivia","Annie","Aphelios","Ashe","Aurelion Sol","Aurora","Azir","Bard","Bel'Veth","Blitzcrank","Brand","Braum","Briar","Caitlyn","Camille","Cassiopeia","Cho'Gath","Corki","Darius","Diana","Dr. Mundo","Draven","Ekko","Elise","Evelynn","Ezreal","Fiddlesticks","Fiora","Fizz","Galio","Gangplank","Garen","Gnar","Gragas","Graves","Gwen","Hecarim","Heimerdinger","Hwei","Illaoi","Irelia","Ivern","Janna","Jarvan IV","Jax","Jayce","Jhin","Jinx","K'Sante","Kai'Sa","Kalista","Karma","Karthus","Kassadin","Katarina","Kayle","Kayn","Kennen","Kha'Zix","Kindred","Kled","Kog'Maw","LeBlanc","Lee Sin","Leona","Lillia","Lissandra","Locke","Lucian","Lulu","Lux","Malphite","Malzahar","Maokai","Master Yi","Mel","Milio","Miss Fortune","Mordekaiser","Morgana","Naafiri","Nami","Nasus","Nautilus","Neeko","Nidalee","Nilah","Nocturne","Nunu & Willump","Olaf","Orianna","Ornn","Pantheon","Poppy","Pyke","Qiyana","Quinn","Rakan","Rammus","Rek'Sai","Rell","Renata Glasc","Renekton","Rengar","Riven","Rumble","Ryze","Samira","Sejuani","Senna","Seraphine","Sett","Shaco","Shen","Shyvana","Singed","Sion","Sivir","Skarner","Smolder","Sona","Soraka","Swain","Sylas","Syndra","Tahm Kench","Taliyah","Talon","Taric","Teemo","Thresh","Tristana","Trundle","Tryndamere","Twisted Fate","Twitch","Udyr","Urgot","Varus","Vayne","Veigar","Vel'Koz","Vex","Vi","Viego","Viktor","Vladimir","Volibear","Warwick","Wukong","Xayah","Xerath","Xin Zhao","Yasuo","Yone","Yorick","Yunara","Yuumi","Zaahen","Zac","Zed","Zeri","Ziggs","Zilean","Zoe","Zyra"];
+const DEF={t1:"MEOW (Myšky)",t2:"Tým 2 (Errol)",t3:"Tým 3 (Tupis)",t4:"Tým 4 (Tess)"};
+const TIDS=["t1","t2","t3","t4"];
+const ORDER=[["ban","F"],["ban","S"],["ban","F"],["ban","S"],["ban","F"],["ban","S"],["pick","F"],["pick","S"],["pick","S"],["pick","F"],["pick","F"],["pick","S"],["ban","S"],["ban","F"],["ban","S"],["ban","F"],["pick","S"],["pick","F"],["pick","F"],["pick","S"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const oth=t=>t==="a"?"b":"a";
+let db=null,live=false,names={...DEF},series={},cur=null,gi=0,q="",namesOpen=false,flipAnim=false;
+const err=m=>{$("err").textContent=m||""};
+const tn=id=>names[id]||DEF[id]||id;
+const S=()=>cur&&series[cur];
+const pend={},busy={};
+function save(path,data){pend[path]=data;if(!busy[path])flush(path)}
+async function flush(path){
+  if(!db){delete pend[path];return}
+  busy[path]=true;
+  while(pend[path]!==undefined){const d=pend[path];delete pend[path];
+    try{await db.doc(path).set(d);err("")}catch(e){if(String(e&&e.message)!=="403")err("Uložení se nepovedlo – server je asi nedostupný.")}}
+  busy[path]=false;
+}
+function blankGame(){return{a:[],b:[],ba:[],bb:[],seq:[],coin:null,fp:null,sideBy:null,blue:null,w:null}}
+function norm(s){s.games.forEach(g=>{["a","b","ba","bb","seq"].forEach(k=>{g[k]=Array.isArray(g[k])?g[k]:[]});["coin","fp","sideBy","blue"].forEach(k=>{if(g[k]===undefined)g[k]=null});if(g.fp&&!g.coin){g.coin=g.fp;g.sideBy=g.sideBy||oth(g.fp)}});return s}
+function locked(s,idx){const m={};s.games.forEach((g,i)=>{if(i===idx)return;g.a.forEach(c=>m[c]={g:i+1});g.b.forEach(c=>m[c]={g:i+1})});return m}
+function wins(s){let a=0,b=0;s.games.forEach(g=>{if(g.w==="a")a++;if(g.w==="b")b++});return[a,b]}
+function sortedIds(){return Object.keys(series).sort((x,y)=>(series[x].created||0)-(series[y].created||0))}
+function turn(g){if(!g.fp||!g.blue)return null;const i=g.seq.length;if(i>=ORDER.length)return{done:true};const[k,w]=ORDER[i];return{i,k,t:w==="F"?g.fp:oth(g.fp)}}
+function sideOf(g,t){return g.blue?(g.blue===t?"blue":"red"):null}
+function renderSeries(){
+  $("series").innerHTML=sortedIds().map(id=>{const s=series[id];const[a,b]=wins(s);return `<button class="sr${id===cur?" on":""}" data-id="${esc(id)}">${esc(tn(s.a))} vs ${esc(tn(s.b))}<small>Bo${s.bo} · ${a}:${b}</small></button>`}).join("");
+}
+function renderNames(){
+  $("namesBox").classList.toggle("on",namesOpen);if(!namesOpen)return;
+  $("namesBox").innerHTML=TIDS.map(t=>`<label>${esc(DEF[t])}<input data-t="${t}" value="${esc(tn(t))}"></label>`).join("")+`<button class="btn" id="saveNames" style="align-self:end">Uložit názvy</button>`;
+}
+function fillSel(){const o=TIDS.map(t=>`<option value="${t}">${esc(tn(t))}</option>`).join("");const va=$("nA").value,vb=$("nB").value;$("nA").innerHTML=o;$("nB").innerHTML=o;$("nA").value=va||"t1";$("nB").value=vb||"t2"}
+function render(){
+  renderSeries();fillSel();
+  const s=S();
+  if(!s){$("main").innerHTML=`<div class="empty">${Object.keys(series).length?"Vyber sérii nahoře.":"Zatím tu není žádná série. Vytvoř první tlačítkem „+ Nová série“."}</div>`;$("pool").hidden=true;return}
+  if(gi>=s.games.length)gi=s.games.length-1;
+  const g=s.games[gi];const[wa,wb]=wins(s);const need=Math.ceil(s.bo/2);const done=wa>=need||wb>=need;
+  const T=turn(g);const nLocked=Object.keys(locked(s,gi)).length;
+  const badge=t=>{const sd=sideOf(g,t);return `${g.fp===t?'<span class="bd fp">1st pick</span>':''}${sd?`<span class="bd ${sd}">${sd==="blue"?"Blue side":"Red side"}</span>`:''}`};
+  const bans=t=>{const arr=g["b"+t];let h='<div class="bans">';for(let i=0;i<5;i++){const c=arr[i];h+=c?`<div class="bs f">${esc(c)}</div>`:`<div class="bs">Ban ${i+1}</div>`}return h+'</div>'};
+  const slots=t=>{let h="";for(let i=0;i<5;i++){const c=g[t][i];h+=c?`<div class="slot f"><span class="nm">${esc(c)}</span><i>Pick ${i+1}</i></div>`:`<div class="slot"><i>Pick ${i+1}</i></div>`}return h};
+  let setup="";
+  const prev=gi>0?s.games[gi-1]:null;
+  const coin=g.coin||(prev&&prev.w?oth(prev.w):null);
+  if(!coin&&gi===0){
+    setup=`<div class="coin"><h3>Hod mincí</h3><p>Vítěz hodu si vybere, jestli chce <b>1st pick</b>, nebo <b>volbu strany</b> (Blue / Red). Druhý tým dostane to druhé.</p>
+    <div class="ctl"><button class="btn go" id="flip"${flipAnim?" disabled":""}>${flipAnim?"Mince letí…":"Hodit mincí"}</button>
+    <span class="status">nebo nastavit vítěze ručně:</span><button class="btn" data-coin="a">${esc(tn(s.a))}</button><button class="btn" data-coin="b">${esc(tn(s.b))}</button></div></div>`;
+  }else if(!coin){
+    setup=`<div class="coin"><h3>Kdo volí?</h3><p>V dalších hrách volí 1st pick nebo stranu <b>poražený z předchozí hry</b>. Nejdřív u hry ${gi} zapiš, kdo vyhrál, nebo vyber volícího ručně:</p>
+    <div class="ctl"><button class="btn" data-coin="a">Volí ${esc(tn(s.a))}</button><button class="btn" data-coin="b">Volí ${esc(tn(s.b))}</button></div></div>`;
+  }else if(!g.fp){
+    setup=`<div class="coin"><h3>${gi===0?`Hod mincí vyhrál ${esc(tn(s[coin]))}`:`Volí ${esc(tn(s[coin]))} (prohrál hru ${gi})`}</h3><p><b>${esc(tn(s[coin]))}</b>, co si vybereš?</p>
+    <div class="ctl"><button class="btn go" data-choice="fp">Chci 1st pick</button><button class="btn go" data-choice="side">Chci vybírat stranu</button>${gi===0?`<button class="btn" id="reflip">Hodit znovu</button>`:""}</div></div>`;
+  }else if(!g.blue){
+    const ch=g.sideBy;
+    setup=`<div class="coin"><h3>${esc(tn(s[g.fp]))} má 1st pick</h3><p><b>${esc(tn(s[ch]))}</b> si teď vybírá stranu:</p>
+    <div class="ctl"><button class="btn blue" data-side-pick="blue">Blue side</button><button class="btn red" data-side-pick="red">Red side</button><button class="btn" id="reflip">${gi===0?"Hodit znovu":"Volit znovu"}</button></div></div>`;
+  }
+  const strip=g.fp&&g.blue?`<div class="strip">${ORDER.map(([k,w],i)=>{const t=w==="F"?g.fp:oth(g.fp);const st=i<g.seq.length?"dn":(T&&T.i===i?"now":"");const c=i<g.seq.length?g.seq[i].c:null;return `<div class="st ${t} ${k} ${st}" title="${k==="ban"?"Ban":"Pick"} – ${esc(tn(s[t]))}"><b>${k==="ban"?"B":"P"}</b><span>${c?esc(c):(i<g.seq.length?"—":"")}</span></div>`}).join("")}</div>`:"";
+  const now=T&&!T.done?`<div class="now ${T.t}">Na řadě: <b>${esc(tn(s[T.t]))}</b> · ${T.k==="ban"?"BAN":"PICK"} <span>(krok ${T.i+1}/20)</span></div>`:(T&&T.done?`<div class="now dn">Draft hotový – hodně štěstí!</div>`:"");
+  $("main").innerHTML=`<section class="board">
+  <div class="vs"><div class="tm a">${esc(tn(s.a))}</div><div class="score">${wa} : ${wb}<small>Bo${s.bo} · na ${need} výhry${done?" · série skončila":""}</small></div><div class="tm b">${esc(tn(s.b))}</div></div>
+  <div class="games">${s.games.map((x,i)=>`<button class="gt${i===gi?" on":""}" data-g="${i}">Hra ${i+1}${x.w?`<span class="w" style="color:var(--${x.w})">● ${esc(tn(s[x.w]).split(" ")[0])}</span>`:""}</button>`).join("")}${s.games.length<s.bo&&!done?`<button class="gt" id="addGame">+ Další hra</button>`:""}</div>
+  ${setup}${now}${strip}
+  ${g.fp&&g.blue?`<div class="ctl">
+    <button class="btn" id="undo"${g.seq.length?"":" disabled"}>Zpět o krok</button>
+    ${T&&!T.done&&T.k==="ban"?`<button class="btn" id="skip">Bez banu</button>`:""}
+    <span style="flex:1"></span>
+    <button class="btn" data-win="a">Hru vyhrál ${esc(tn(s.a))}</button>
+    <button class="btn" data-win="b">Hru vyhrál ${esc(tn(s.b))}</button>
+    ${g.w?`<button class="btn" data-win="">Zrušit výsledek</button>`:""}
+  </div>`:""}
+  <div class="picks">
+    <div class="col a${T&&!T.done&&T.t==="a"?" act":""}"><h3><span>${esc(tn(s.a))} ${badge("a")}</span><span class="cnt">${g.a.length}/5</span></h3>${bans("a")}${slots("a")}</div>
+    <div class="col b${T&&!T.done&&T.t==="b"?" act":""}"><h3><span>${esc(tn(s.b))} ${badge("b")}</span><span class="cnt">${g.b.length}/5</span></h3>${bans("b")}${slots("b")}</div>
+  </div>
+  <div class="ctl"><span class="status">V této sérii je zamčeno <b>${nLocked}</b> championů.</span><span style="flex:1"></span><button class="btn" id="delSeries" style="color:var(--b);border-color:var(--b)">Smazat sérii</button></div>
+  </section>`;
+  $("pool").hidden=false;renderGrid();
+}
+function renderGrid(){
+  const s=S();if(!s)return;const g=s.games[gi];const L=locked(s,gi);const T=turn(g);const can=T&&!T.done;
+  const extra=new Set();s.games.forEach(x=>{x.a.forEach(c=>extra.add(c));x.b.forEach(c=>extra.add(c));x.ba.forEach(c=>extra.add(c));x.bb.forEach(c=>extra.add(c))});
+  const all=[...new Set([...CH,...extra])].sort((x,y)=>x.localeCompare(y,"en"));
+  const ql=q.trim().toLowerCase();
+  $("grid").innerHTML=all.filter(c=>!ql||c.toLowerCase().includes(ql)).map(c=>{
+    if(L[c])return `<button class="ch lk" disabled>${esc(c)}<small>hrál v hře ${L[c].g}</small></button>`;
+    if(g.ba.includes(c)||g.bb.includes(c))return `<button class="ch bn" disabled>${esc(c)}<small>ban ${esc(tn(s[g.ba.includes(c)?"a":"b"]).split(" ")[0])}</small></button>`;
+    if(g.a.includes(c))return `<button class="ch pa" disabled>${esc(c)}<small>pick ${esc(tn(s.a).split(" ")[0])}</small></button>`;
+    if(g.b.includes(c))return `<button class="ch pb" disabled>${esc(c)}<small>pick ${esc(tn(s.b).split(" ")[0])}</small></button>`;
+    return `<button class="ch" data-c="${esc(c)}"${can?"":" disabled"}>${esc(c)}</button>`}).join("")||`<div class="status">Nic nenalezeno.</div>`;
+}
+function commit(){const s=S();save("series/"+cur,JSON.parse(JSON.stringify(s)));render()}
+function act(c){
+  const s=S();if(!s)return;const g=s.games[gi];const T=turn(g);
+  if(!T){err("Nejdřív hoďte mincí a vyberte 1st pick a stranu.");return}
+  if(T.done)return;
+  if(c){if(locked(s,gi)[c])return;if([...g.a,...g.b,...g.ba,...g.bb].includes(c)){err("Tenhle champion je v této hře už použitý.");return}}
+  if(c){if(T.k==="ban")g["b"+T.t].push(c);else g[T.t].push(c)}
+  g.seq.push({k:T.k,t:T.t,c:c||null});err("");commit();
+}
+function undo(){const g=S().games[gi];const x=g.seq.pop();if(!x)return;if(x.c){const arr=x.k==="ban"?g["b"+x.t]:g[x.t];const i=arr.lastIndexOf(x.c);if(i>=0)arr.splice(i,1)}commit()}
+function flip(){
+  const s=S();const g=s.games[gi];flipAnim=true;render();
+  setTimeout(()=>{flipAnim=false;const r=new Uint8Array(1);crypto.getRandomValues(r);g.coin=(r[0]&1)?"a":"b";g.fp=null;g.sideBy=null;g.blue=null;commit()},1200);
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||b.disabled)return;
+  if(b.dataset.id){cur=b.dataset.id;gi=0;render();return}
+  if(b.dataset.g!==undefined){gi=+b.dataset.g;render();return}
+  if(b.dataset.c){act(b.dataset.c);return}
+  if(b.dataset.coin){const g=S().games[gi];g.coin=b.dataset.coin;g.fp=null;g.sideBy=null;g.blue=null;commit();return}
+  if(b.dataset.choice){const s=S();const g=s.games[gi];const pv=gi>0?s.games[gi-1]:null;const c=g.coin||(pv&&pv.w?oth(pv.w):null);if(!c)return;g.coin=c;if(b.dataset.choice==="fp"){g.fp=c;g.sideBy=oth(c)}else{g.fp=oth(c);g.sideBy=c}g.blue=null;commit();return}
+  if(b.dataset.sidePick){const g=S().games[gi];const ch=g.sideBy;g.blue=b.dataset.sidePick==="blue"?ch:oth(ch);commit();return}
+  if(b.dataset.win!==undefined){S().games[gi].w=b.dataset.win||null;commit();return}
+  if(b.id==="flip"){flip();return}
+  if(b.id==="reflip"){const g=S().games[gi];if(g.seq.length){err("Draft už začal – nejdřív vrať kroky zpět.");return}g.coin=null;g.fp=null;g.sideBy=null;g.blue=null;commit();return}
+  if(b.id==="undo"){undo();return}
+  if(b.id==="skip"){act(null);return}
+  if(b.id==="addGame"){const s=S();s.games.push(blankGame());gi=s.games.length-1;commit();return}
+  if(b.id==="delSeries"){if(b.dataset.arm){const id=cur;delete series[id];cur=sortedIds()[0]||null;if(db)db.doc("series/"+id).delete().catch(()=>err("Smazání se nepovedlo."));render()}else{b.dataset.arm="1";b.textContent="Opravdu smazat? Klikni znovu";setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent="Smazat sérii"}},3000)}return}
+  if(b.id==="saveNames"){document.querySelectorAll("#namesBox input").forEach(i=>{const v=i.value.trim();names[i.dataset.t]=v||DEF[i.dataset.t]});save("config/teams",{names:{...names}});namesOpen=false;renderNames();render();return}
+});
+$("newBtn").onclick=()=>{$("newBox").classList.toggle("on")};
+$("mkCancel").onclick=()=>{$("newBox").classList.remove("on")};
+$("namesBtn").onclick=()=>{namesOpen=!namesOpen;renderNames()};
+$("mkBtn").onclick=()=>{
+  const a=$("nA").value,b=$("nB").value;if(a===b){err("Vyber dva různé týmy.");return}
+  const id="s"+Date.now().toString(36);
+  series[id]={a,b,bo:+$("nBo").value,created:Date.now(),games:[blankGame()]};
+  cur=id;gi=0;$("newBox").classList.remove("on");err("");commit();
+};
+$("q").addEventListener("input",e=>{q=e.target.value;renderGrid()});
+$("addBtn").onclick=()=>{const v=$("custom").value.trim();if(!v)return;$("custom").value="";act(v)};
+$("custom").addEventListener("keydown",e=>{if(e.key==="Enter")$("addBtn").click()});
+render();
+// ---- vlastní server: API + živé změny přes Server-Sent Events ----
+let KEY="";try{KEY=localStorage.getItem("fearless-key")||""}catch(e){}
+async function api(method,url,body){
+  const r=await fetch(url,{method,headers:{"Content-Type":"application/json","X-Edit-Key":KEY},body:body===undefined?undefined:JSON.stringify(body)});
+  if(r.status===403){showKey(true);throw new Error("403")}
+  if(!r.ok)throw new Error(String(r.status));
+}
+db={doc(p){return{
+  set:d=>p==="config/teams"?api("PUT","/api/names",d.names):api("PUT","/api/series/"+encodeURIComponent(p.split("/")[1]),d),
+  delete:()=>api("DELETE","/api/series/"+encodeURIComponent(p.split("/")[1]))}}};
+function showKey(force){
+  const box=$("keyBox");box.hidden=false;if(force)err("Na úpravy je potřeba heslo od pořadatele. Zadej ho nahoře.");
+}
+$("keySave").onclick=async()=>{KEY=$("keyIn").value.trim();try{localStorage.setItem("fearless-key",KEY)}catch(e){}
+  const r=await fetch("/api/check",{method:"POST",headers:{"X-Edit-Key":KEY}}).catch(()=>null);
+  if(r&&r.ok){$("keyBox").hidden=true;err("")}else err("Heslo nesedí.")};
+function apply(st){
+  live=true;$("status").innerHTML="<b>● Živě</b> – změny vidí všichni s odkazem";
+  if(st.needKey&&!KEY)$("keyBox").hidden=false;
+  if(st.names)names={...DEF,...Object.fromEntries(Object.entries(st.names).filter(([k,v])=>v))};
+  const nx={};Object.entries(st.series||{}).forEach(([id,v])=>{if(v&&Array.isArray(v.games))nx[id]=norm(JSON.parse(JSON.stringify(v)))});
+  Object.keys(pend).forEach(p=>{if(p.startsWith("series/")&&pend[p])nx[p.split("/")[1]]=pend[p]});
+  if(!flipAnim){series=nx;if(!cur||!series[cur])cur=sortedIds()[0]||null;render();renderNames()}
+}
+fetch("/api/state").then(r=>r.json()).then(st=>{if(st.needKey&&!KEY)$("keyBox").hidden=false}).catch(()=>{});
+const es=new EventSource("/api/events");
+es.onmessage=e=>{try{apply(JSON.parse(e.data))}catch(x){}};
+es.onerror=()=>{$("status").textContent="Spojení se serverem se obnovuje…"};
+}
+</script>
+</body>
+</html>
